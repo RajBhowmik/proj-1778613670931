@@ -1,0 +1,146 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  name         String
+  passwordHash String
+  avatarUrl    String?
+  createdAt    DateTime      @default(now())
+  tasteProfile TasteProfile?
+  collections  Collection[]
+  orders       Order[]
+  shelves      Shelf[]
+  priceAlerts  PriceAlert[]
+}
+
+model TasteProfile {
+  id         String   @id @default(cuid())
+  userId     String   @unique
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  values     String[] @default([])
+  categories String[] @default([])
+  priceRange String   @default("mid")
+  localZip   String?
+  updatedAt  DateTime @updatedAt
+}
+
+model Brand {
+  id          String    @id @default(cuid())
+  name        String
+  description String
+  logoUrl     String?
+  sustainable Boolean   @default(false)
+  localRegion String?
+  website     String?
+  products    Product[]
+  createdAt   DateTime  @default(now())
+}
+
+model Category {
+  id       String    @id @default(cuid())
+  name     String    @unique
+  slug     String    @unique
+  iconName String?
+  products Product[]
+}
+
+model Product {
+  id              String           @id @default(cuid())
+  name            String
+  description     String
+  price           Float
+  imageUrl        String
+  brandId         String
+  brand           Brand            @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  categoryId      String
+  category        Category         @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  tags            String[]         @default([])
+  sustainable     Boolean          @default(false)
+  rating          Float            @default(0)
+  inStock         Boolean          @default(true)
+  createdAt       DateTime         @default(now())
+  collectionItems CollectionItem[]
+  priceAlerts     PriceAlert[]
+  orderItems      OrderItem[]
+  shelfItems      ShelfItem[]
+}
+
+model Collection {
+  id          String           @id @default(cuid())
+  userId      String
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  isPublic    Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+  items       CollectionItem[]
+}
+
+model CollectionItem {
+  id           String     @id @default(cuid())
+  collectionId String
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  productId    String
+  product      Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  addedAt      DateTime   @default(now())
+}
+
+model PriceAlert {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  targetPrice Float
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
+
+model Order {
+  id        String      @id @default(cuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  total     Float
+  status    String      @default("pending")
+  createdAt DateTime    @default(now())
+  items     OrderItem[]
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity  Int     @default(1)
+  price     Float
+}
+
+model Shelf {
+  id          String      @id @default(cuid())
+  userId      String
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  isPublic    Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  items       ShelfItem[]
+}
+
+model ShelfItem {
+  id        String   @id @default(cuid())
+  shelfId   String
+  shelf     Shelf    @relation(fields: [shelfId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  note      String?
+  addedAt   DateTime @default(now())
+}
